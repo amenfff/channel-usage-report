@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow,noarchive">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; frame-src 'self' blob: data: about:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>报告阅读页</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%}body{font:16px/1.65 system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;color:#21354d;background:#f7f8fa}main{min-height:100%;display:grid;align-items:center;justify-items:center;padding:22px}.panel{width:min(100%,420px);padding:32px;background:white;border:1px solid #dce3e9;border-radius:14px}h1{font-size:24px;margin:0 0 8px}p{margin:0 0 22px;color:#495969}label{font-weight:600}input,button{font:inherit;width:100%;border-radius:6px;padding:9px 12px}input{margin:6px 0 14px;border:1px solid #a5b0bc}button{background:#244e76;color:white;border:0;cursor:pointer}button:disabled{opacity:.65}#message{font-size:14px;margin:10px 0 0}#message:empty{display:none}iframe{display:block;border:0;width:100%;height:100%}[hidden]{display:none!important}
+</style></head>
+<body><main id="gate"><section class="panel"><h1>查看报告</h1><p id="intro">请打开包含访问密钥的完整分享链接，或在下方输入密钥。</p>
+<form id="unlock"><label for="key">访问密钥</label><input id="key" name="key" autocomplete="off" spellcheck="false" type="password" required><button>打开报告</button></form><p id="message" role="status" aria-live="polite"></p></section></main>
+<script>
+(() => {
+  const gate = document.getElementById('gate');
+  const form = document.getElementById('unlock');
+  const keyInput = document.getElementById('key');
+  const message = document.getElementById('message');
+  const button = form.querySelector('button');
+  let pending = false;
+  async function openReport(accessKey) {
+    if (pending) return;
+    pending = true;
+    button.disabled = true;
+    message.textContent = '正在打开报告…';
+    try {
+      if (!/^[A-Za-z0-9_-]{43}$/.test(accessKey)) throw new Error('key');
+      const bytes = Uint8Array.from(atob(accessKey.replace(/-/g,'+').replace(/_/g,'/')+'='), c=>c.charCodeAt(0));
+      const key = await crypto.subtle.importKey('raw', bytes, 'AES-GCM', false, ['decrypt']);
+      const response = await fetch('./report.bin');
+      if (!response.ok) throw new Error('network');
+      const data = new Uint8Array(await response.arrayBuffer());
+      const plain = await crypto.subtle.decrypt({name:'AES-GCM',iv:data.subarray(0,12)},key,data.subarray(12));
+      const report = new TextDecoder('utf-8',{fatal:true}).decode(plain);
+      const frame = document.createElement('iframe');
+      frame.title = '报告正文';
+      frame.referrerPolicy = 'no-referrer';
+      frame.srcdoc = report;
+      document.body.appendChild(frame);
+      gate.hidden = true;
+      document.title = 'TT语音频道目前状况';
+      keyInput.value = '';
+    } catch (error) {
+      message.textContent = error.message === 'network' || error instanceof TypeError
+        ? '加载失败，请检查网络后重试。' : '无法打开报告，请核对分享链接或访问密钥。';
+    } finally {
+      pending = false;
+      button.disabled = false;
+    }
+  }
+  form.addEventListener('submit', event => {event.preventDefault();openReport(keyInput.value.trim());});
+  const fromLink = new URLSearchParams(location.hash.slice(1)).get('k');
+  if (fromLink) openReport(fromLink);
+})();
+</script></body></html>
