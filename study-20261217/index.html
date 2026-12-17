@@ -1,0 +1,39 @@
+<!doctype html><html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'self'; frame-src 'self' about: blob:; font-src data:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>研究资料阅读页</title>
+<link rel="icon" href="data:,">
+<style>*{box-sizing:border-box}body{font:16px/1.65 -apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif;margin:0;background:#f6f7f3;color:#13383c}#gate{min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:24px}article{background:white;padding:32px 34px;width:min(100%,480px);border-top:4px solid #137862;border-radius:12px;box-shadow:0 6px 30px #0f353b10}h1{font-size:24px;margin:3px 0 12px}p{font-size:15px;color:#4f6464}small{color:#147765;font-size:13px;letter-spacing:1px}#wrong{color:#963a19}input,button{border:1px solid #b9ceca;border-radius:6px;width:100%;padding:12px;font:inherit;background:white}button{margin-top:10px;cursor:pointer;background:#116654;color:white;border-color:#116654}iframe{display:block;width:100%;height:100vh;height:100dvh;border:0}body:has(#report:not([hidden])){overflow:hidden}[hidden]{display:none!important}</style></head>
+<body><main id="gate"><article><small>加密阅读</small><h1 id="title">请使用完整分享链接</h1><p id="note" role="status">如链接被截断，可在此处粘贴完整链接或阅读密钥。密钥只在本机使用。</p><p id="wrong" hidden></p>
+<form id="unlock" hidden autocomplete="off"><input type="password" id="s" placeholder="完整链接或密钥" spellcheck="false" autocomplete="off" aria-label="完整链接或密钥" required><button type="submit">打开资料</button></form><noscript>请使用启用了 JavaScript 的浏览器打开完整链接。</noscript></article></main>
+<iframe title="报告正文" id="report" referrerpolicy="no-referrer" hidden></iframe>
+<script>
+'use strict'
+const $=q=>document.querySelector(q),part=$('#report'),init=$('#title').textContent,note=$('#note').textContent;let blob=null,token=0
+function setGate(msg){$('#wrong').hidden=!msg;$('#wrong').textContent=msg;$('#title').textContent=init;$('#note').textContent=note;$('#unlock').hidden=false}
+async function unlock(){
+const id=++token;part.hidden=true;part.removeAttribute('srcdoc');$('#gate').hidden=false;$('#wrong').hidden=true;$('#unlock').hidden=true;document.title='研究资料阅读页'
+let k=location.hash.slice(1).trim()
+if(!k)return setGate('')
+if(!/^[A-Za-z0-9_-]{43}$/.test(k))return setGate('密钥不完整，请重新复制整条分享链接。')
+if(!window.crypto?.subtle||typeof DecompressionStream==='undefined')return setGate('该浏览器版本暂不支持解密，请在新版 Chrome、Edge 或 Safari 中打开。')
+$('#title').textContent='正在打开资料';$('#note').textContent='正在载入加密文件和附件…'
+let loaded=false
+try{
+ if(!blob)blob=fetch('./study.bin?v=a6d35a0abf58e3f1',{credentials:'omit',referrerPolicy:'no-referrer'}).then(r=>{if(!r.ok)throw Error('load');return r.arrayBuffer()})
+ let b=new Uint8Array(await blob)
+ if(id!==token)return
+ if(b.length!==9239844)throw Error('load')
+ loaded=true;$('#note').textContent='文件已载入，正在本机解密…'
+ const key=await crypto.subtle.importKey('raw',Uint8Array.from(atob(k.replaceAll('-','+').replaceAll('_','/')+'='),c=>c.charCodeAt(0)),{name:'AES-GCM'},false,['decrypt'])
+ let raw=await crypto.subtle.decrypt({name:'AES-GCM',iv:b.subarray(0,12),tagLength:128},key,b.subarray(12))
+ const s=await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'))).text()
+ if(id!==token)return
+ part.onload=()=>{if(id===token&&part.contentDocument?.querySelector('#library')){document.title=part.contentDocument.title;part.hidden=false;$('#gate').hidden=true;$('#s').value=''}}
+ part.srcdoc=s
+}catch(e){if(id!==token)return;if(!loaded)blob=null;setGate(loaded?'密钥无法打开当前文件，请核对完整链接。':'加密文件暂时未能载入，请刷新重试。')}
+}
+$('#unlock').addEventListener('submit',e=>{e.preventDefault();let t=$('#s').value.trim().split('#').pop();$('#s').value='';if(!/^[A-Za-z0-9_-]{43}$/.test(t))return setGate('请输入完整链接或密钥。');history.replaceState(null,'','#'+t);unlock()})
+window.addEventListener('hashchange',unlock);unlock()
+</script></body></html>
