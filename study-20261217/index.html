@@ -32,7 +32,8 @@ try{
  if(id!==token)return
  part.onload=()=>{if(id===token&&part.contentDocument?.querySelector('#library')){document.title=part.contentDocument.title;part.hidden=false;$('#gate').hidden=true;$('#s').value=''
  const dest=new URLSearchParams(location.search).get('section')
- if(dest==='tt')requestAnimationFrame(()=>{if(id===token)part.contentDocument?.getElementById('tt')?.scrollIntoView({block:'start'})})
+ if(dest==='tt')part.contentDocument.getElementById('tt').scrollIntoView({block:'start'})
+ part.contentWindow.dispatchEvent(new Event('scroll'))
  }}
  part.srcdoc=s
 }catch(e){if(id!==token)return;if(!loaded)blob=null;setGate(loaded?'密钥无法打开当前文件，请核对完整链接。':'加密文件暂时未能载入，请刷新重试。')}
