@@ -21,16 +21,19 @@ if(!window.crypto?.subtle||typeof DecompressionStream==='undefined')return setGa
 $('#title').textContent='正在打开资料';$('#note').textContent='正在载入加密文件和附件…'
 let loaded=false
 try{
- if(!blob)blob=fetch('./study.bin?v=a6d35a0abf58e3f1',{credentials:'omit',referrerPolicy:'no-referrer'}).then(r=>{if(!r.ok)throw Error('load');return r.arrayBuffer()})
+ if(!blob)blob=fetch('./study.bin?v=bfd4972f7dc3f720',{credentials:'omit',referrerPolicy:'no-referrer'}).then(r=>{if(!r.ok)throw Error('load');return r.arrayBuffer()})
  let b=new Uint8Array(await blob)
  if(id!==token)return
- if(b.length!==9239844)throw Error('load')
+ if(b.length!==9254944)throw Error('load')
  loaded=true;$('#note').textContent='文件已载入，正在本机解密…'
  const key=await crypto.subtle.importKey('raw',Uint8Array.from(atob(k.replaceAll('-','+').replaceAll('_','/')+'='),c=>c.charCodeAt(0)),{name:'AES-GCM'},false,['decrypt'])
  let raw=await crypto.subtle.decrypt({name:'AES-GCM',iv:b.subarray(0,12),tagLength:128},key,b.subarray(12))
  const s=await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'))).text()
  if(id!==token)return
- part.onload=()=>{if(id===token&&part.contentDocument?.querySelector('#library')){document.title=part.contentDocument.title;part.hidden=false;$('#gate').hidden=true;$('#s').value=''}}
+ part.onload=()=>{if(id===token&&part.contentDocument?.querySelector('#library')){document.title=part.contentDocument.title;part.hidden=false;$('#gate').hidden=true;$('#s').value=''
+ const dest=new URLSearchParams(location.search).get('section')
+ if(dest==='tt')requestAnimationFrame(()=>{if(id===token)part.contentDocument?.getElementById('tt')?.scrollIntoView({block:'start'})})
+ }}
  part.srcdoc=s
 }catch(e){if(id!==token)return;if(!loaded)blob=null;setGate(loaded?'密钥无法打开当前文件，请核对完整链接。':'加密文件暂时未能载入，请刷新重试。')}
 }
